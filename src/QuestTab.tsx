@@ -1,4 +1,3 @@
-import { View } from 'react-native';
 import QuestIcon from '../assets/quest.png';
 import {TabInfo} from './App';
 import {
@@ -8,9 +7,8 @@ import {
   getQuestReward,
   getQuestMotivation,
   getQuestType,
-
 } from './randomizer';
-import { SparkleSVG } from './SVGs';
+import {SparkleSVG} from './SVGs';
 
 const tab: TabInfo = {
   cards: {

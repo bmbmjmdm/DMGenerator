@@ -26,7 +26,7 @@ export default function FloatingText({
       duration: 1000,
       useNativeDriver: true,
     }).start();
-  }, []);
+  }, [closeToTop, opacity, top]);
 
   const longestLine = text
     .split('\n')

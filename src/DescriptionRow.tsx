@@ -1,11 +1,10 @@
-import React, {createContext, useEffect, useRef, useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import {
   View,
   TouchableOpacity,
   Text,
   TextInput,
   Keyboard,
-  KeyboardAvoidingView,
   Platform,
   Dimensions,
 } from 'react-native';
@@ -33,7 +32,7 @@ function DescriptionRow({
   const [cursorPosition, setCursorPosition] = useState<
     {start: number} | undefined
   >(undefined);
-  const textInputRef = useRef<TextInput>(null);
+  const textInputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const heightRatio = useRef(Dimensions.get('window').height / 886).current;
   const responsiveWHeight = (height: number) => height * heightRatio;
   //const previousText = useRef<string | undefined>(undefined);

@@ -1,12 +1,12 @@
-import React, {useEffect, useState} from 'react';
-import {TextInput, View} from 'react-native';
+import React, {useEffect} from 'react';
+import {View} from 'react-native';
 import Card from './Card';
 import DescriptionRow from './DescriptionRow';
 import IconPlus from './IconPlus';
 import Pill from './Pill';
-import Favorites, { FavoritesRef } from './Favorites';
-import { useDispatch, useSelector } from 'react-redux';
-import { selectState, selectTabName, setFavoriteID, setState } from './redux';
+import Favorites, {FavoritesRef} from './Favorites';
+import {useDispatch, useSelector} from 'react-redux';
+import {selectState, selectTabName, setFavoriteID, setState} from './redux';
 import {cloneDeep} from 'lodash';
 
 export type CardDetails = {
@@ -35,6 +35,7 @@ function Tab({cards}: TabProps): React.JSX.Element {
     if (Object.keys(state).length === 0) {
       onReload();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [curTab]);
 
   const onFavorite = () => {
@@ -150,6 +151,7 @@ function Tab({cards}: TabProps): React.JSX.Element {
         <Card
           rows={[
             <DescriptionRow
+              key="freeform"
               text={state.freeform?.[0]}
               onUpdateText={(newText) => {
                 const newState = cloneDeep(state);

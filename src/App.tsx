@@ -4,12 +4,9 @@ import {
   Image,
   ImageSourcePropType,
   KeyboardAvoidingView,
-  LayoutChangeEvent,
   Platform,
-  SafeAreaView,
   ScrollView,
   StatusBar,
-  TouchableOpacity,
   View,
 } from 'react-native';
 import CharacterTab from './CharacterTab';
@@ -18,11 +15,11 @@ import CityTab from './CityTab';
 import CityEncounterTab from './CityEncounterTab';
 import WildernessEncounterTab from './WildernessEncounterTab';
 import QuestTab from './QuestTab';
-import LinearGradient from 'react-native-linear-gradient';
+import {SafeAreaProvider, SafeAreaView} from 'react-native-safe-area-context';
 import Tab, {CardDetails} from './Tab';
 import MenuButton from './MenuButton';
-import { Provider } from 'react-redux'
-import { selectFavoritesOpen, setCurTab, store } from './redux';
+import {Provider} from 'react-redux'
+import {selectFavoritesOpen, setCurTab, store} from './redux';
 
 export type TabInfo = {
   cards: Record<string, CardDetails>;
@@ -81,9 +78,10 @@ function App(): React.JSX.Element {
 
   return (
     <Provider store={store}>
+      <SafeAreaProvider>
       <ThemeContext.Provider value={theme}>
         <SafeAreaView style={{backgroundColor: theme.secondaryColor, flex:1}}>
-          <StatusBar barStyle={darkStatusBarText ? "dark-content" : "light-content"} backgroundColor={theme.secondaryColor} />
+          <StatusBar barStyle={darkStatusBarText ? "dark-content" : "light-content"} />
           <View
             style={{
               width: '100%',
@@ -91,11 +89,9 @@ function App(): React.JSX.Element {
               position: 'absolute',
               top: responsiveAverage(-150),
             }}>
-            <LinearGradient
-              start={{x: 0, y: 0}}
-              end={{x: 1, y: 1}}
-              colors={[theme.primaryColor, theme.primaryColor, theme.white]}
+            <View
               style={{
+                backgroundImage: `linear-gradient(to bottom right, ${theme.primaryColor}, ${theme.primaryColor}, ${theme.white})`,
                 borderRadius: 999,
                 width: responsiveAverage(600),
                 height: responsiveAverage(600),
@@ -109,7 +105,7 @@ function App(): React.JSX.Element {
                   top: responsiveAverage((165 * 1) / iconRatio),
                 }}
               />
-            </LinearGradient>
+            </View>
           </View>
           <KeyboardAvoidingView
             style={{flex: 1}}
@@ -144,6 +140,7 @@ function App(): React.JSX.Element {
           </View>
         </SafeAreaView>
       </ThemeContext.Provider>
+      </SafeAreaProvider>
     </Provider>
   );
 }

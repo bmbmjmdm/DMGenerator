@@ -13,11 +13,9 @@ import {
   FlatList,
   Animated,
   StyleSheet,
-  Dimensions,
   Easing,
   TouchableOpacity,
   Platform,
-  PermissionsAndroid,
   Alert,
 } from 'react-native';
 import {ThemeContext} from './App';
@@ -34,7 +32,13 @@ import {
 import {useDispatch, useSelector} from 'react-redux';
 import {ExportSVG, StarSVG} from './SVGs';
 import RNFetchBlob from 'react-native-blob-util';
-import DocumentPicker from 'react-native-document-picker';
+import {
+  errorCodes,
+  isErrorWithCode,
+  pick,
+  saveDocuments,
+  types,
+} from '@react-native-documents/picker';
 import FloatingText from './FloatingText';
 
 export type FavoritesRef = {
@@ -46,6 +50,12 @@ type StoredFavorite = {
   state: Record<string, string[]>;
   id: number;
 };
+
+const isCancel = (error: unknown) =>
+  isErrorWithCode(error) && error.code === errorCodes.OPERATION_CANCELED;
+
+const errorMessage = (error: unknown) =>
+  error instanceof Error ? error.message : String(error);
 
 const Favorites = forwardRef<FavoritesRef>((props, ref) => {
   const state = useSelector(selectState);
@@ -79,7 +89,7 @@ const Favorites = forwardRef<FavoritesRef>((props, ref) => {
         setFavorites([]);
       }
     });
-  }, [curTab]);
+  }, [storageName]);
 
   const showFavorites = () => {
     dispatch(setFavoritesOpen(true));
@@ -160,7 +170,7 @@ const Favorites = forwardRef<FavoritesRef>((props, ref) => {
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 1100);
     } catch (error) {
-      Alert.alert('Error', error as string);
+      Alert.alert('Error', errorMessage(error));
     }
   };
 
@@ -172,9 +182,16 @@ const Favorites = forwardRef<FavoritesRef>((props, ref) => {
   };
 
   const writeFile = async (name: string, content: string) => {
-    const localPath = RNFetchBlob.fs.dirs.DownloadDir + '/' + name;
-    RNFetchBlob.fs.writeFile(localPath, content, 'utf8');
+    const localPath = RNFetchBlob.fs.dirs.CacheDir + '/' + name;
     try {
+      await RNFetchBlob.fs.writeFile(localPath, content, 'utf8');
+      if (Platform.OS === 'ios') {
+        await saveDocuments({
+          sourceUris: ['file://' + encodeURI(localPath)],
+          fileName: name,
+        });
+        return;
+      }
       await RNFetchBlob.MediaCollection.copyToMediaStore(
         {
           name,
@@ -188,9 +205,12 @@ const Favorites = forwardRef<FavoritesRef>((props, ref) => {
         cancelable: true,
       });
     } catch (error) {
-      Alert.alert('Failed', error as string, [], {cancelable: true});
+      if (!isCancel(error)) {
+        Alert.alert('Failed', errorMessage(error), [], {cancelable: true});
+      }
+    } finally {
+      RNFetchBlob.fs.unlink(localPath).catch(() => undefined);
     }
-    RNFetchBlob.fs.unlink(localPath);
   };
 
   const exportCurrentPage = async () => {
@@ -201,7 +221,7 @@ const Favorites = forwardRef<FavoritesRef>((props, ref) => {
 
   const exportCurrentTab = async () => {
     const stateString = JSON.stringify({type: 'Tab', data: favorites});
-    const fileName = curTab + 'Favorites.txt';
+    const fileName = curTab.replace(/\s+/g, '') + 'Favorites.txt';
     await writeFile(fileName, stateString);
   };
 
@@ -219,11 +239,12 @@ const Favorites = forwardRef<FavoritesRef>((props, ref) => {
 
   const importFile = async () => {
     try {
-      const res = await DocumentPicker.pick({
-        type: [DocumentPicker.types.plainText],
-        allowMultiSelection: false,
-      });
-      const fileContent = await RNFetchBlob.fs.readFile(res[0].uri, 'utf8');
+      const [file] = await pick({type: [types.plainText]});
+      const path =
+        Platform.OS === 'ios'
+          ? decodeURIComponent(file.uri.replace('file://', ''))
+          : file.uri;
+      const fileContent = await RNFetchBlob.fs.readFile(path, 'utf8');
       const fileData = JSON.parse(fileContent);
       switch (fileData.type) {
         case 'Single':
@@ -261,12 +282,10 @@ const Favorites = forwardRef<FavoritesRef>((props, ref) => {
         default:
           Alert.alert('Error', 'Invalid file format');
           break;
-
-          setExportImportOpen(false);
       }
     } catch (err) {
-      if (!DocumentPicker.isCancel(err)) {
-        Alert.alert('Error', err as string);
+      if (!isCancel(err)) {
+        Alert.alert('Error', errorMessage(err));
       }
     }
   };
@@ -309,7 +328,7 @@ const Favorites = forwardRef<FavoritesRef>((props, ref) => {
       <FlatList
         data={favorites}
         style={{marginTop: 10}}
-        keyExtractor={(item, index) => item.id.toString()}
+        keyExtractor={item => item.id.toString()}
         renderItem={({item}) => (
           <TouchableOpacity onPress={() => loadFavorite(item)}>
             <Text style={styles.item}>{item.name}</Text>

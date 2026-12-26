@@ -1,5 +1,5 @@
-import React, {createContext, useContext, useState} from 'react';
-import {TouchableOpacity, View} from 'react-native';
+import React, {useContext} from 'react';
+import {TouchableOpacity} from 'react-native';
 import {ThemeContext} from './App';
 import {ReloadSVG, StarSVG} from './SVGs';
 

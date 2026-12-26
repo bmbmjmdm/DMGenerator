@@ -1,4 +1,4 @@
-import React, {createContext, useState} from 'react';
+import React from 'react';
 import {View} from 'react-native';
 
 type CardProps = {
